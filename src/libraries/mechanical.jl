@@ -13,24 +13,24 @@ function damper(; b=1, name)
 end
 
 # Spring
-function spring(; k=1, x=0, name)
+function spring(; k=1, x0=0, name)
     @parameters k=k
-    Component(Compliance(), [D(x) ~ F, x ~ k * F], [F], [x]; name, x=x)
+    Component(Compliance(), [D(x) ~ F, x ~ k * F], [F], [x]; name, x=x0)
 end
 
 # Inertial Mass
-function mass(; m=1, p=0, name)
+function mass(; m=1, p0=0, name)
     @parameters m=m
-    Component(Inertance(), [D(p) ~ F, p ~ m * F], [F], [p]; name, p=p)
+    Component(Inertance(), [D(p) ~ F, p ~ m * F], [F], [p]; name, p=p0)
 end
 
 # Sources
-function externalforce(; F=t->1, name)
-    @parameters Fs(::Real) = F
+function externalforce(; e=t->1, name)
+    @parameters Fs(::Real) = e
     Component(EffortSource(), [F ~ Fs(t)], [F], [v]; name)
 end
 
-function externalvelocity(; v=t->1, name)
-    @parameters vs(::Real) = v
+function externalvelocity(; f=t->1, name)
+    @parameters vs(::Real) = f
     Component(FlowSource(), [v ~ vs(t)], [F], [v]; name)
 end

@@ -87,13 +87,8 @@ junctions(bg::BondGraph) = filterbytype(JunctionStructure, components(bg))
 
 ############################################################################################
 # Extra simplification rules
-# TODO use something other than the rewriter
-log_exp_rules = [
-    @rule(~a * log(~x) => log((~x) ^ (~a))),
-    @acrule(~!a * log(~x) + ~!a * log(~y) => ~a * log(~x * ~y)),
-    @acrule(~!a * exp(~!b * log(~x) + ~!c) => (~a) * ((~x)^(~b) + ~c)),
-]
-const rewriter = Postwalk(RestartedChain(log_exp_rules))
+# TODO move this `include` to somewhere else
+include("../simplify_logexp.jl")
 
 function system(bg::BondGraph; simplify = true)
     if isnothing(bg.model) || bg.autocompile
@@ -123,11 +118,11 @@ function constitutive_relations(bg::BondGraph; sub_defaults = false)
     # this only works with this syntax for some reason
     eqs = simplify.(simplify.(eqs); rewriter)
     if sub_defaults
-        default_dict = defaults(sys)
+        default_dict = ModelingToolkit.get_initial_conditions(sys)
         sub_dict = Dict(
             p => default_dict[p]
             for p in parameters(sys)
-            if default_dict[p] isa Number
+            if Symbolics.value(default_dict[p]) isa Number
         )
         eqs = [substitute(eq, sub_dict) for eq in eqs]
     end

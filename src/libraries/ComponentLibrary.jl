@@ -2,10 +2,10 @@ module ComponentLibrary
 
 using ..BondGraphs
 
-using ModelingToolkitBase
-using ModelingToolkitBase: t_nounits as t, D_nounits as D
+using ModelingToolkit
+using ModelingToolkit: t_nounits as t, D_nounits as D
 
-const Effort = ModelingToolkitBase.Equality
+const Effort = ModelingToolkit.Equality
 
 include("electrical.jl")
 include("mechanical.jl")

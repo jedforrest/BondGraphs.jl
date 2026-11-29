@@ -22,25 +22,28 @@ import Graphs:
     rem_vertex!,
     add_edge!,
     rem_edge!
-import ModelingToolkitBase: parameters, equations, controls
+import ModelingToolkit: parameters, equations, controls
 
 using Graphs: SimpleGraph, SimpleDiGraph, SimpleEdge
-using ModelingToolkitBase
-using ModelingToolkitBase: t_nounits as t, D_nounits as D
+using ModelingToolkit
+using ModelingToolkit: t_nounits as t, D_nounits as D
 using DifferentialEquations
-using SymbolicUtils, SymbolicUtils.Rewriters
+using SymbolicUtils
+# using SymbolicUtils.Rewriters
 using OrderedCollections
 using Setfield
 using Catalyst
-using RecipesBase, GraphRecipes
+using RecipesBase
+using GraphRecipes
 using Latexify
 using Graphs
-using GraphMakie, GraphMakie.NetworkLayout
+using GraphMakie
+using GraphMakie.NetworkLayout
 using MetaGraphsNext
 using DataStructures
 
 
-const Effort = ModelingToolkitBase.Equality
+const Effort = ModelingToolkit.Equality
 
 # Structures
 include("structures/AbstractElement.jl")
@@ -142,6 +145,7 @@ export Component,
     compile_system!,
     sub_defaults,
     BondGraphElement,
-    assign_causality
+    assign_causality,
+    portweight
 
 end

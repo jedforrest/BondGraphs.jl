@@ -13,24 +13,24 @@ function resistor(; R=1, name)
 end
 
 # Capacitor
-function capacitor(; C=1, q=0, name)
+function capacitor(; C=1, q0=0, name)
     @parameters C=C
-    Component(Compliance(), [D(q) ~ I, q ~ C * V], [V], [I], [q]; name, q=q)
+    Component(Compliance(), [D(q) ~ I, q ~ C * V], [V], [I], [q]; name, q=q0)
 end
 
 # Inductor
-function inductor(; L=1, λ=0, name)
+function inductor(; L=1, λ0=0, name)
     @parameters L=L
-    Component(Inertance(), [D(λ) ~ V, λ ~ L * I], [V], [I], [λ]; name, λ=λ)
+    Component(Inertance(), [D(λ) ~ V, λ ~ L * I], [V], [I], [λ]; name, λ=λ0)
 end
 
 # Sources
-function voltagesource(; E=t->1, name)
-    @parameters Vs(::Real) = E
+function voltagesource(; e=t->1, name)
+    @parameters Vs(::Real) = e
     Component(EffortSource(), [V ~ Vs(t)], [V], [I]; name)
 end
 
-function currentsource(; F=t->1, name)
-    @parameters Is(::Real) = F
+function currentsource(; f=t->1, name)
+    @parameters Is(::Real) = f
     Component(FlowSource(), [I ~ Is(t)], [V], [I]; name)
 end

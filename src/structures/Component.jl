@@ -20,49 +20,61 @@ struct Component{T<:AbstractElement}
 end
 
 """Generic Component constructor from a vector of equations"""
-function Component(element::AbstractElement, eqs::Vector{Equation}, args...; name, kwargs...)
-    sys = System(eqs, t; name)
-    Component(element, sys, args...; name, kwargs...)
-end
-
-"""Bond Element Component constructor from a MTK System"""
-function Component(element::AbstractElement, sys::System, efforts, flows, states=Num[]; name=nameof(sys), kwargs...)
+function Component(
+    element::AbstractElement,
+    eqs::Vector{Equation},
+    efforts::Vector{Num},
+    flows::Vector{Num},
+    states::Vector{Num}=Num[];
+    name::Symbol,
+    kwargs...  # for setting default parameter values
+)
     check_num_ports(element, efforts, flows, states)
 
     # make new port subsystems that expose the effort and flow variables
-    ports = Port[]
-    for i in 1:length(efforts)
-        # create N port subsystems and extend the user-given MTK System
-        port = Port(Symbol("port_$i"), name)
-        portsys = system(port, namespaced=false)
+    ports = [
+        Port(i, name, efforts[i], flows[i])
+        for i in 1:length(efforts)
+    ]
 
-        # add effort/flow connections to newly added port variables
-        # (assuming efforts and flows are in the correct order)
-        port_conn_eq = [
-            LocalScope(efforts[i]) ~ ParentScope(portsys.e),
-            LocalScope(flows[i]) ~ ParentScope(portsys.f)
-        ]
-
-        sys = compose(sys, portsys)
-        sys = extend(sys, System(port_conn_eq, t; name))
-
-        push!(ports, port)
-    end
-
-    # kwargs are used to set default parameter values
-    for (key, val) in kwargs
-        if hasproperty(sys, key)
-            ModelingToolkitBase.get_initial_conditions(sys)[getproperty(sys, key)] = val
-        end
-    end
+    sys = make_system_component(element, eqs, ports; name, kwargs...)
 
     Component(element, name, sys, efforts, flows, states, ports)
 end
 
 """Non parameteric junction constructor"""
 function Component(element::NonParametricJunction; name::Symbol)
-    sys = System(Equation[], t; name)
+    sys = make_system_component(element, Equation[], Port[]; name)
     Component(element, name, sys, Num[], Num[], Num[], Port[])
+end
+
+@component function make_system_component(
+    ::AbstractElement,
+    eqs::Vector{Equation},
+    ports::Vector{Port};
+    name::Symbol,
+    kwargs...
+)
+    portsyss = system.(ports, namespaced=false)
+    sys = System(eqs, t; name, systems=portsyss)
+
+    # kwargs are used to set default parameter values
+    for (key, val) in kwargs
+        if hasproperty(sys, key)
+            ModelingToolkit.get_initial_conditions(sys)[getproperty(sys, key)] = val
+        end
+    end
+
+    return sys
+end
+
+@component function make_system_component(
+    ::NonParametricJunction,
+    eqs::Vector{Equation},
+    ::Vector{Port};
+    name::Symbol
+)
+    return System(eqs, t; name)
 end
 
 
@@ -143,27 +155,14 @@ function system(junc1::Component{OneJunction})
     System(eqs, t; systems=system.(_ports), name=name(junc1))
 end
 
-variables(comp::Component) = ModelingToolkitBase.unknowns_toplevel(system(comp))
-parameters(comp::Component) = ModelingToolkitBase.parameters_toplevel(system(comp))
-equations(comp::Component) = ModelingToolkitBase.equations_toplevel(system(comp))
+variables(comp::Component) = ModelingToolkit.unknowns_toplevel(system(comp))
+parameters(comp::Component) = ModelingToolkit.parameters_toplevel(system(comp))
+equations(comp::Component) = ModelingToolkit.equations(system(comp))
+constitutive_relations(comp::Component) = ModelingToolkit.equations_toplevel(system(comp))
 
 efforts(comp::Component) = comp.efforts
 flows(comp::Component) = comp.flows
 states(comp::Component) = comp.states
-
-function constitutive_relations(comp::Component)
-    sys = system(comp)
-    top_level = [
-        ModelingToolkitBase.unknowns_toplevel(sys);
-        ModelingToolkitBase.parameters_toplevel(sys)
-    ]
-    eqs = ModelingToolkitBase.equations_toplevel(sys)
-    return filter(eqs) do eq
-        # check non-derivative variables only
-        eq_vars = filter(!Symbolics.is_derivative, ModelingToolkitBase.get_variables(eq))
-        all(any(isequal(v), top_level) for v in eq_vars)
-    end
-end
 
 ports(comp::Component) = comp.ports
 
@@ -184,7 +183,7 @@ function Base.getproperty(comp::Component, name::Symbol)
         return getfield(comp, name)
     else
         # get variable/parameter if it exists
-        return ModelingToolkitBase.getvar(comp.model, name; namespace = false)
+        return ModelingToolkit.getvar(comp.model, name; namespace=true)
     end
 end
 
@@ -217,7 +216,7 @@ function nextfreeport(junc::Component{<:NonParametricJunction})
     freeportindex = findfirst(!is_connected, junc.ports)
     if isnothing(freeportindex)
         index = length(junc.ports) + 1
-        port = Port(Symbol("port_$index"), name(junc))
+        port = Port(index, name(junc))
         push!(junc.ports, port) # add new port to junction
         return port
     else

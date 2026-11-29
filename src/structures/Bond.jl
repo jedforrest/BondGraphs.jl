@@ -17,8 +17,8 @@ struct Bond
         is_connected(dstport) && error("$dstport already connected")
         srcport.connected = true
         dstport.connected = true
-        # srcport.inbound = false
-        # dstport.inbound = true
+        srcport.inbound = false
+        dstport.inbound = true
         new(srcport, dstport, :none)
     end
 end
@@ -48,10 +48,6 @@ Base.in(n::Component, b::Bond) = name(n) in componentnames(b)
 iterate(b::Bond) = (b.src, true)
 iterate(b::Bond, state) = state ? (b.dst, false) : nothing
 
-# src, dst (from Graphs)
-# src(b::Bond) = vertex(srcnode(b))
-# dst(b::Bond) = vertex(dstnode(b))
-
 # get unique components from a vector of bonds
 # FIXME return full components instead of just names
 function unique_components(bonds::Vector{Bond})
@@ -61,12 +57,12 @@ end
 function disconnect!(b::Bond)
     for p in ports(b)
         p.connected = false
-        # p.weight = DISCONNECTED
+        p.inbound = nothing
     end
 end
 
 function connection_equation(b::Bond)::Equation
-    srcport = system(b.src)
-    dstport = system(b.dst)
-    ModelingToolkitBase.connect(srcport, dstport)
+    srcport = system(b.src, namespaced=true)
+    dstport = system(b.dst, namespaced=true)
+    ModelingToolkit.connect(srcport, dstport)
 end

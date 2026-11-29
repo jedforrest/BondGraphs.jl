@@ -1,7 +1,4 @@
 @testset "AbstractElements" begin
-    @variables e(t) f(t) p(t) q(t)
-    @parameters R C L
-
     r_element = Component(Resistance(), [e ~ R * f], [e], [f], name=:r)
     c_element = Component(Compliance(), [D(q) ~ f, q ~ C * e], [e], [f], [q], name=:c)
     i_element = Component(Inertance(), [D(p) ~ e, p ~ L * f], [e], [f], [p], name=:i)
@@ -14,20 +11,24 @@
 end
 
 @testset "Ports" begin
-    port = Port(:port_1, :parent)
+    port = Port(:port_1, :parent, e, f)
 
-    @test nameof(system(port)) == :parent₊port_1
+    @test nameof(system(port, namespaced=true)) == :parent₊port_1
     @test nameof(system(port, namespaced=false)) == :port_1
     @test is_connected(port) == false
-    @test_broken portweight(port) == 0
+    @test isnothing(port.inbound)
+    @test portweight(port) == 0
 
     @test repr(effort(port)) == "port_1₊e(t)"
     @test repr(flow(port)) == "port_1₊f(t)"
+
+    @test repr(equations(system(port))) == "Equation[e(t) ~ e(t), f(t) ~ f(t)]"
+    # testing composition and hierarchy
+    toplevelsys = System(Equation[], t, [], []; name = :top) ∘ system(port)
+    @test repr(equations(toplevelsys)) == "Equation[e(t) ~ port_1₊e(t), f(t) ~ port_1₊f(t)]"
 end
 
 @testset "Creating Components" begin
-    @variables e(t) f(t) q(t)
-    @parameters C
     eqs = [D(q) ~ f, q ~ C * e]
 
     @named cap = Component(Compliance(), eqs, [e], [f], [q]; q = 2, C = 5)
@@ -41,6 +42,9 @@ end
     port = cap.ports[1]
     @test cap[1] == port
     @test cap[:port_1] == port
+
+    @test length(equations(cap)) == 4
+    @test length(constitutive_relations(cap)) == 2
 end
 
 @testset "Creating Junctions" begin
@@ -51,14 +55,22 @@ end
 
     @test length(ports(j0)) == length(ports(j1)) == 0
 
-    push!(j0.ports, Port(:port_1, :j0))
-    push!(j0.ports, Port(:port_2, :j0))
-    push!(j0.ports, Port(:port_3, :j0))
+    for i in 1:3
+        _port = Port(i, :parent, e, f)
+        _port.inbound = true
+        push!(j0.ports, _port)
+        push!(j1.ports, _port)
+    end
 
     cr = constitutive_relations(j0)
     @test repr(cr[1]) == "port_1₊e(t) ~ port_2₊e(t)"
     @test repr(cr[2]) == "port_1₊e(t) ~ port_3₊e(t)"
     @test repr(cr[3]) == "port_1₊f(t) + port_2₊f(t) + port_3₊f(t) ~ 0"
+
+    cr = constitutive_relations(j1)
+    @test repr(cr[1]) == "port_1₊e(t) + port_2₊e(t) + port_3₊e(t) ~ 0"
+    @test repr(cr[2]) == "port_1₊f(t) ~ port_2₊f(t)"
+    @test repr(cr[3]) == "port_1₊f(t) ~ port_3₊f(t)"
 end
 
 @testset "BondGraph Construction" begin

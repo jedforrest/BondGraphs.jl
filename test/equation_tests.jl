@@ -1,6 +1,3 @@
-@variables e(t) f(t) q(t)
-@parameters C L R
-
 @testset "Component Systems" begin
     eqs = [D(q) ~ f, q ~ C * e]
     @named cap = Component(Compliance(), eqs, [e], [f], [q])
@@ -20,22 +17,21 @@
     @test length(constitutive_relations(tf)) == 2
 end
 
-@testset "Bond Graph System" begin
+@testset "Empty Bond Graph" begin
     bg = BondGraph()
-
     @test isnothing(bg.model)
     compile_system!(bg)
     @test isempty(equations(bg.model))
+end
 
+@testset "Bond Graph System" begin
+    bg = BondGraph()
     @named cap = Component(Compliance(), [D(q) ~ f, q ~ C * e], [e], [f], [q])
     @named res = Component(Resistance(), [e ~ R * f], [e], [f])
     add_comp!(bg, cap)
     add_comp!(bg, res)
     connect!(bg, cap, res)
 
-    # TODO CONTINUE FROM HERE
-    system(bg; simplify=false)
-    full_equations(system(bg))
     @test full_equations(system(bg)) == [D(cap.q) ~ -cap.q / (cap.C*res.R)]
 end
 
@@ -43,7 +39,7 @@ end
     # System 1
     @named cap = capacitor()
     @named res = resistor()
-    @named kvl = KVL()
+    @named kvl = onejunction()
     bg = BondGraph([cap, res, kvl])
     connect!(bg, cap, kvl)
     connect!(bg, res, kvl)
@@ -54,9 +50,9 @@ end
     sys = system(bg)
     @test length(full_equations(sys)) == 1
 
-    cr = constitutive_relations(bg)
+    cr = constitutive_relations(bg)[]
     q, C, R = sys.cap.q, sys.cap.C, sys.res.R
-    @test isequal(cr, [D(q) ~ -q / (C * R)])
+    @test test_equal_equation(cr, D(q) ~ -q / (C * R))
 end
 
 @testset "Bond Graph RCI circuit" begin
@@ -65,33 +61,38 @@ end
     cr_bg = constitutive_relations(bg)
     sys = system(bg)
 
-    C, L, R, E = (sys.c.C, sys.i.L, sys.r.R, sys.v.E)
+    C, L, R, V = (sys.c.C, sys.i.L, sys.r.R, sys.v.Vs)
     q, p = sys.c.q, sys.i.λ
 
-    cr1 = D(q) ~ p / L
-    cr2 = D(p) ~ E + (-q) / C + (-R*p) / L
+    cr1 = D(p) ~ V(t) + (-q) / C + (-R*p) / L
+    cr2 = D(q) ~ p / L
 
     # Constitutive relations
-    @test isequal(cr_bg[1], cr1)
-    @test isequal(cr_bg[2], simplify(cr2))
+    @test test_equal_equation(cr_bg[1], simplify(cr1))
+    @test test_equal_equation(cr_bg[2], cr2)
 
     # With default values
     cr_subbed = constitutive_relations(bg; sub_defaults=true)
-    @test isequal(cr_subbed, [D(q) ~ p, D(p) ~ 1 - p - q])
+    @test test_equal_equation(cr_subbed[1], D(p) ~ V(t) - p - q)
+    @test test_equal_equation(cr_subbed[2], D(q) ~ p)
 end
 
 @testset "Equation Rewriter" begin
     # simplifying exp/log for chemical bond graphs
-    rewriter = BondGraphs.rewriter
-    @variables a b
+    rewriter = BondGraphs.simplify_logexp
 
-    expr = 2log(a) + log(b)
+    @variables x y z
+    expr = log(y * x^2)
     simplified_expr = simplify(expr; rewriter)
-    @test isequal(simplified_expr, log((b * a^2)))
+    @test isequal(simplified_expr, 2log(x) + log(y))
 
-    expr = -2b*exp(4log(a)) + 3
+    expr = -2y*exp(4log(x)) + 3
     simplified_expr = simplify(expr; rewriter)
-    @test isequal(simplified_expr, 3 - 2b*a^4)
+    @test isequal(simplified_expr, 3 - 2y*x^4)
+
+    expr = exp(2 * log(x) + y^2 + 3y) * log(x^3 * y)
+    simplified_expr = simplify(expr; rewriter)
+    @test isequal(simplified_expr, x^2 * exp(3y + y^2) * (3log(x) + log(y)))
 
     @variables k R T K1 K2 K3 K4 x1 x2 x3 x4
     expr = k*(exp(log(K4*x4)) - exp((R*T*log(K1*x1) + R*T*log(K3*x3) + R*T*log(K2*x2)) / (R*T)))
@@ -99,6 +100,7 @@ end
     @test isequal(simplified_expr, k * (K4*x4 - K1*K2*K3*x1*x2*x3))
 end
 
+# TODO CONTINUE FROM HERE
 @testset "Chemical reaction A ⇌ B" begin
     @named A = chemicalspecies()
     @named B = chemicalspecies()
