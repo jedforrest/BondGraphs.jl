@@ -19,15 +19,15 @@ function chemicalspecies(; K=1, normalised=true, name)
 end
 
 # Reaction
-function reaction(; κ=1, normalised=true, name)
-    @parameters κ=κ
+function reaction(; rate::Symbol=:κ, normalised=true, name)
+    κ, = @parameters $(rate)
     u = @variables begin
-        μ₁(t), [connect = Effort]
-        μ₂(t), [connect = Effort]
+        μ1(t), [connect = Effort]
+        μ2(t), [connect = Effort]
     end
     v = @variables begin
-        v₁(t), [connect = Flow]
-        v₂(t), [connect = Flow]
+        v1(t), [connect = Flow]
+        v2(t), [connect = Flow]
     end
     eqns = if normalised
         [v[1] ~ - v[2], v[1] ~ κ * (exp(u[1]) - exp(u[2]))]
@@ -55,12 +55,12 @@ end
 # Stoichiometry
 function stoichiometry(n; name=Symbol("TF{$n}"))
     u = @variables begin
-        μ₁(t), [connect = Effort]
-        μ₂(t), [connect = Effort]
+        μ1(t), [connect = Effort]
+        μ2(t), [connect = Effort]
     end
     v = @variables begin
-        v₁(t), [connect = Flow]
-        v₂(t), [connect = Flow]
+        v1(t), [connect = Flow]
+        v2(t), [connect = Flow]
     end
     eqs = [
         v[1] ~ n * v[2],

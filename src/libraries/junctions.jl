@@ -1,12 +1,12 @@
 # Transformers
 function transformer(n; name=Symbol("TF{$n}"))
     e = @variables begin
-        e₁(t), [connect = Effort]
-        e₂(t), [connect = Effort]
+        e1(t), [connect = Effort]
+        e2(t), [connect = Effort]
     end
     f = @variables begin
-        f₁(t), [connect = Flow]
-        f₂(t), [connect = Flow]
+        f1(t), [connect = Flow]
+        f2(t), [connect = Flow]
     end
     eqs = [
         e[1] ~ n * e[2],
@@ -17,12 +17,12 @@ end
 
 function gyrator(r; name=Symbol("GY{$r}"))
     e = @variables begin
-        e₁(t), [connect = Effort]
-        e₂(t), [connect = Effort]
+        e1(t), [connect = Effort]
+        e2(t), [connect = Effort]
     end
     f = @variables begin
-        f₁(t), [connect = Flow]
-        f₂(t), [connect = Flow]
+        f1(t), [connect = Flow]
+        f2(t), [connect = Flow]
     end
     eqs = [
         e[1] ~ r * f[2],

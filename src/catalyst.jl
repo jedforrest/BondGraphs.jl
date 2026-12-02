@@ -1,3 +1,5 @@
+using .ComponentLibrary: chemicalspecies, chemostat, reaction, stoichiometry
+
 #TODO: include reaction rates in forming the bondgraph
 
 """
@@ -9,8 +11,8 @@ neighbours of `comp1` and `comp2` to the new junction.
 Merging comps this way means there is only one component representing a system component, and
 all other comps connect to the component via the new junction.
 """
-function merge_comps!(bg::BondGraph, comp1::T, comp2::T;
-        junctiontype::Type{<:JunctionStructure} = EqualEffort) where {T <: BondElement}
+function merge_comps!(bg::BondGraph, comp1::Component{T}, comp2::Component{T};
+        junctiontype::Type{<:JunctionStructure} = ZeroJunction) where {T <: BondElement}
 
     # comp1 taken as the comp to keep
     comp1_name = name(comp1)
@@ -26,7 +28,7 @@ function merge_comps!(bg::BondGraph, comp1::T, comp2::T;
     end
 
     juncname = "$(name(comp1))_$junctiontype"
-    junc = junctiontype(; name=Symbol(juncname))
+    junc = Component(junctiontype(); name=Symbol(juncname))
 
     for bond in nbr_bonds
         insert_comp!(bg, bond, junc)
@@ -60,7 +62,7 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
 
         # zero junction for this species
         zero_junc_name = Symbol("0_$species_name")
-        zero_junc = EqualEffort(; name=zero_junc_name)
+        zero_junc = Component(ZeroJunction(); name=zero_junc_name)
         add_comp!(bg, zero_junc)
 
         # connect!(bg, zero_junc, species_comp)
@@ -71,18 +73,20 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
     all_reactions = reactions(rn)
     for (i, rxn) in enumerate(all_reactions)
         if i > 1 && _is_reverse_off_previous(rxn, all_reactions[i - 1])
-            continue  # Skip the second reaction
+            continue  # Skip the reverse reaction
         end
 
         # Reaction component
         re_name = Symbol("Re$(comp_counter[:re])")
-        Re = reaction(; name=re_name)
+        rate_sym = tosymbol(rxn.rate)
+        rate_sym = rate_sym isa Symbol ? rate_sym : :κ  # probably an Int
+        Re = reaction(; name=re_name, rate=rate_sym)
         add_comp!(bg, Re)
         inc!(comp_counter, :re)
 
         # One junctions for each reaction side
-        one_junc_subt = EqualFlow(; name=Symbol("1_$(re_name)s"))
-        one_junc_prod = EqualFlow(; name=Symbol("1_$(re_name)p"))
+        one_junc_subt = Component(EqualFlow(); name=Symbol("1_$(re_name)s"))
+        one_junc_prod = Component(EqualFlow(); name=Symbol("1_$(re_name)p"))
         add_comp!(bg, one_junc_subt)
         add_comp!(bg, one_junc_prod)
 

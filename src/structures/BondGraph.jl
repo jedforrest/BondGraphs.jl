@@ -129,8 +129,6 @@ function constitutive_relations(bg::BondGraph; sub_defaults = false)
     eqs
 end
 
-# TODO display equations with variables indexed by the (graph) vertex of their component
-
 ############################################################################################
 # Graph functions
 # Most graph functions are passed on to the graph field within the bond graph struct

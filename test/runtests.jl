@@ -43,7 +43,6 @@ end
 
 @testset begin
     @testset "Construction Tests" include("./construction_tests.jl")
-    # TODO continue through tests
     @testset "Equation Tests" include("./equation_tests.jl")
     @testset "Catalyst Tests" include("./catalyst_tests.jl")
     # @testset "Simulation Tests" include("./simulation_tests.jl")
