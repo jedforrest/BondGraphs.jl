@@ -1,12 +1,3 @@
-# NOTE: Chemical reactions are nonlinear, so bond direction matters
-# For multiple species, the bonds into the junction(s) on each side of the reaction
-# must have the same direction (inbound or outbound)
-# e.g. A + B <=> C
-# A -> 1
-# B -> 1
-# 1 -> Re
-# Re -> C
-
 @parameters R=8.314 T=310
 R = GlobalScope(R)
 T = GlobalScope(T)
@@ -16,7 +7,7 @@ function chemicalspecies(; K=1, normalised=true, name)
     @parameters K=K
     u, v, x = @variables begin
         μ(t), [connect = Effort]
-        ν(t), [connect = Flow]
+        v(t), [connect = Flow]
         x(t)
     end
     eqns = if normalised
@@ -30,16 +21,20 @@ end
 # Reaction
 function reaction(; κ=1, normalised=true, name)
     @parameters κ=κ
-    u, v = @variables begin
-        μ(t)[1:2], [connect = Effort]
-        ν(t)[1:2], [connect = Flow]
+    u = @variables begin
+        μ₁(t), [connect = Effort]
+        μ₂(t), [connect = Effort]
+    end
+    v = @variables begin
+        v₁(t), [connect = Flow]
+        v₂(t), [connect = Flow]
     end
     eqns = if normalised
         [v[1] ~ - v[2], v[1] ~ κ * (exp(u[1]) - exp(u[2]))]
     else
         [v[1] ~ - v[2], v[1] ~ κ * (exp(u[1] / (R*T)) - exp(u[2] / (R*T)))]
     end
-    Component(Resistance(symbol=:Re), eqns, [u[1], u[2]], [v[1], v[2]]; name)
+    Component(Resistance(symbol=:Re), eqns, u, v; name)
 end
 
 # Chemical Source (chemostat)
@@ -47,7 +42,7 @@ function chemostat(; K=1, X=1, normalised=true, name)
     @parameters K=K Xs(::Real)=t->X
     u, v = @variables begin
         μ(t), [connect = Effort]
-        ν(t), [connect = Flow]
+        v(t), [connect = Flow]
     end
     eqns = if normalised
         [u ~ log(K*Xs(t))]
@@ -59,13 +54,18 @@ end
 
 # Stoichiometry
 function stoichiometry(n; name=Symbol("TF{$n}"))
-    @variables begin
-        μ(t)[1:2], [connect = Effort]
-        ν(t)[1:2], [connect = Flow]
+    u = @variables begin
+        μ₁(t), [connect = Effort]
+        μ₂(t), [connect = Effort]
+    end
+    v = @variables begin
+        v₁(t), [connect = Flow]
+        v₂(t), [connect = Flow]
     end
     eqs = [
-        ν[1] ~ n * ν[2],
-        μ[2] ~ -n * μ[1]
+        v[1] ~ n * v[2],
+        u[2] ~ -n * u[1]
     ]
-    Component(Transformer(), eqs, [μ[1], μ[2]], [ν[1], ν[2]]; name)
+    # Component(Transformer(), eqs, [μ[1], μ[2]], [v[1], v[2]]; name)
+    Component(Transformer(), eqs, u, v; name)
 end

@@ -1,26 +1,34 @@
 # Transformers
 function transformer(n; name=Symbol("TF{$n}"))
-    @variables begin
-        e(t)[1:2], [connect = Effort]
-        f(t)[1:2], [connect = Flow]
+    e = @variables begin
+        e₁(t), [connect = Effort]
+        e₂(t), [connect = Effort]
+    end
+    f = @variables begin
+        f₁(t), [connect = Flow]
+        f₂(t), [connect = Flow]
     end
     eqs = [
         e[1] ~ n * e[2],
         f[2] ~ -n * f[1]
     ]
-    Component(Transformer(), eqs, [e[1], e[2]], [f[1], f[2]]; name)
+    Component(Transformer(), eqs, e, f; name)
 end
 
 function gyrator(r; name=Symbol("GY{$r}"))
-    @variables begin
-        e(t)[1:2], [connect = Effort]
-        f(t)[1:2], [connect = Flow]
+    e = @variables begin
+        e₁(t), [connect = Effort]
+        e₂(t), [connect = Effort]
+    end
+    f = @variables begin
+        f₁(t), [connect = Flow]
+        f₂(t), [connect = Flow]
     end
     eqs = [
         e[1] ~ r * f[2],
         e[2] ~ -r * f[1]
     ]
-    Component(Gyrator(), eqs, [e[1], e[2]], [f[1], f[2]]; name)
+    Component(Gyrator(), eqs, e, f; name)
 end
 
 # Junctions

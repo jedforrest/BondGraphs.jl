@@ -31,7 +31,7 @@ function RCI()
     BondGraph([c, r, i, v, kvl], [b1, b2, b3, b4], name=:RCI)
 end
 
-_test_half(a, b) = isequal(Symbolics.value(simplify(a - b)), 0)
+_test_half(a, b) = isequal(Symbolics.value(expand(a - b)), 0)
 
 test_equal_equation(eq1, eq2) = _test_half(eq1.lhs, eq2.lhs) && _test_half(eq1.rhs, eq2.rhs)
 

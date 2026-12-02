@@ -103,10 +103,9 @@ function compile_system!(bg::BondGraph; simplify = true)
     subsyss = system.(comps)
     conn_eqns = connection_equation.(bonds(bg))
 
-    basesys = System(conn_eqns, t, name = name(bg))
-    sys = compose(basesys, subsyss...)
+    sys = System(conn_eqns, t, systems=subsyss, name = name(bg))
     if simplify && length(comps) > 0
-        sys = structural_simplify(sys)
+        sys = mtkcompile(sys)
     end
     bg.model = sys
 end
@@ -115,8 +114,9 @@ function constitutive_relations(bg::BondGraph; sub_defaults = false)
     sys = system(bg)
     eqs = full_equations(sys)
     # for chemical exp/log cancelling
-    # this only works with this syntax for some reason
-    eqs = simplify.(simplify.(eqs); rewriter)
+    # this only works when simplifying twice for some reason
+    # eqs = simplify.(eqs; rewriter=simplify_logexp)
+    eqs = simplify.(eqs; rewriter=simplify_logexp)
     if sub_defaults
         default_dict = ModelingToolkit.get_initial_conditions(sys)
         sub_dict = Dict(

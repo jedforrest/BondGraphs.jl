@@ -13,9 +13,9 @@ struct Component{T<:AbstractElement}
     element::T
     name::Symbol
     model::System
-    efforts::Vector
-    flows::Vector
-    states::Vector
+    efforts::Vector{Num}
+    flows::Vector{Num}
+    states::Vector{Num}
     ports::Vector{Port}
 end
 
@@ -37,18 +37,18 @@ function Component(
         for i in 1:length(efforts)
     ]
 
-    sys = make_system_component(element, eqs, ports; name, kwargs...)
+    sys = make_component_system(element, eqs, ports; name, kwargs...)
 
     Component(element, name, sys, efforts, flows, states, ports)
 end
 
 """Non parameteric junction constructor"""
 function Component(element::NonParametricJunction; name::Symbol)
-    sys = make_system_component(element, Equation[], Port[]; name)
+    sys = make_component_system(element, Equation[], Port[]; name)
     Component(element, name, sys, Num[], Num[], Num[], Port[])
 end
 
-@component function make_system_component(
+@component function make_component_system(
     ::AbstractElement,
     eqs::Vector{Equation},
     ports::Vector{Port};
@@ -68,7 +68,7 @@ end
     return sys
 end
 
-@component function make_system_component(
+@component function make_component_system(
     ::NonParametricJunction,
     eqs::Vector{Equation},
     ::Vector{Port};

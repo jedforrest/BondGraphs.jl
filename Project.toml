@@ -22,4 +22,5 @@ Setfield = "efcf1570-3423-57d1-acb7-fd33fddbac46"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 
 [compat]
+Catalyst = "17.1.0"
 ModelingToolkit = "11.46.1"

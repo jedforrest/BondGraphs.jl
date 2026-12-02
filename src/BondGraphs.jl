@@ -29,7 +29,7 @@ using ModelingToolkit
 using ModelingToolkit: t_nounits as t, D_nounits as D
 using DifferentialEquations
 using SymbolicUtils
-# using SymbolicUtils.Rewriters
+using SymbolicUtils.Rewriters
 using OrderedCollections
 using Setfield
 using Catalyst
