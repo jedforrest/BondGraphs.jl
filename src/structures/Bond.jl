@@ -11,7 +11,6 @@ In most cases it is better to use [`connect!`](@ref) instead.
 struct Bond
     src::Port
     dst::Port
-    causality::Symbol  # src | dst | both (conflict) | none
     function Bond(srcport::Port, dstport::Port)
         is_connected(srcport) && error("$srcport already connected")
         is_connected(dstport) && error("$dstport already connected")
@@ -19,7 +18,7 @@ struct Bond
         dstport.connected = true
         srcport.inbound = false
         dstport.inbound = true
-        new(srcport, dstport, :none)
+        new(srcport, dstport)
     end
 end
 # either port or component are accepted as inputs

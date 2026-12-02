@@ -145,7 +145,6 @@ export Component,
     compile_system!,
     sub_defaults,
     BondGraphElement,
-    assign_causality,
     portweight
 
 end
