@@ -61,7 +61,8 @@ end
     # kwargs are used to set default parameter values
     for (key, val) in kwargs
         if hasproperty(sys, key)
-            ModelingToolkit.get_initial_conditions(sys)[getproperty(sys, key)] = val
+            var = ModelingToolkit.getvar(sys, key; namespace=false)
+            ModelingToolkit.get_initial_conditions(sys)[var] = val
         end
     end
 

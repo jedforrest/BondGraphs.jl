@@ -35,16 +35,20 @@ _test_half(a, b) = isequal(Symbolics.value(expand(a - b)), 0)
 
 test_equal_equation(eq1, eq2) = _test_half(eq1.lhs, eq2.lhs) && _test_half(eq1.rhs, eq2.rhs)
 
-function get_ic(comp, var)
+function get_ic(comp, var_sym)
     sys = system(comp)
-    val = ModelingToolkit.get_initial_conditions(sys)[getproperty(sys, var)]
-    Symbolics.value(val)
+    var = ModelingToolkit.getvar(sys, var_sym; namespace=false)
+    ic_dict = ModelingToolkit.get_initial_conditions(sys)
+    if !haskey(ic_dict, var)
+        error("Variable/parameter $var not found in initial conditions dictionary")
+    end
+    Symbolics.value(ic_dict[var])
 end
 
 @testset begin
     @testset "Construction Tests" include("./construction_tests.jl")
     @testset "Equation Tests" include("./equation_tests.jl")
     @testset "Catalyst Tests" include("./catalyst_tests.jl")
-    # @testset "Simulation Tests" include("./simulation_tests.jl")
+    @testset "Simulation Tests" include("./simulation_tests.jl")
     # @testset "Module Tests" include("./module_tests.jl")
 end

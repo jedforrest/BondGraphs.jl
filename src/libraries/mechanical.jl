@@ -25,12 +25,12 @@ function mass(; m=1, p0=0, name)
 end
 
 # Sources
-function externalforce(; e=t->1, name)
-    @parameters Fs(::Real) = e
-    Component(EffortSource(), [F ~ Fs(t)], [F], [v]; name)
+function externalforce(; input::Function=t->1, name)
+    @parameters (f::Function)(..) = input
+    Component(EffortSource(), [F ~ f(t)], [F], [v]; name)
 end
 
-function externalvelocity(; f=t->1, name)
-    @parameters vs(::Real) = f
-    Component(FlowSource(), [v ~ vs(t)], [F], [v]; name)
+function externalvelocity(; input::Function=t->1, name)
+    @parameters (f::Function)(..) = input
+    Component(FlowSource(), [v ~ f(t)], [F], [v]; name)
 end

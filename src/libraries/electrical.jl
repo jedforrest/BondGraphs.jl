@@ -25,12 +25,12 @@ function inductor(; L=1, λ0=0, name)
 end
 
 # Sources
-function voltagesource(; e=t->1, name)
-    @parameters Vs(::Real) = e
-    Component(EffortSource(), [V ~ Vs(t)], [V], [I]; name)
+function voltagesource(; input::Function=t->1, name)
+    @parameters (f::Function)(..) = input
+    Component(EffortSource(), [V ~ f(t)], [V], [I]; name)
 end
 
-function currentsource(; f=t->1, name)
-    @parameters Is(::Real) = f
-    Component(FlowSource(), [I ~ Is(t)], [V], [I]; name)
+function currentsource(; input::Function=t->1, name)
+    @parameters (f::Function)(..) = input
+    Component(FlowSource(), [I ~ f(t)], [V], [I]; name)
 end

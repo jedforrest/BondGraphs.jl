@@ -19,8 +19,8 @@ function chemicalspecies(; K=1, normalised=true, name)
 end
 
 # Reaction
-function reaction(; rate::Symbol=:κ, normalised=true, name)
-    κ, = @parameters $(rate)
+function reaction(; κ=1, rate_constant::Symbol=:κ, normalised=true, name)
+    r, = @parameters $(rate_constant)=κ
     u = @variables begin
         μ1(t), [connect = Effort]
         μ2(t), [connect = Effort]
@@ -30,24 +30,25 @@ function reaction(; rate::Symbol=:κ, normalised=true, name)
         v2(t), [connect = Flow]
     end
     eqns = if normalised
-        [v[1] ~ - v[2], v[1] ~ κ * (exp(u[1]) - exp(u[2]))]
+        [v[1] ~ - v[2], v[1] ~ r * (exp(u[1]) - exp(u[2]))]
     else
-        [v[1] ~ - v[2], v[1] ~ κ * (exp(u[1] / (R*T)) - exp(u[2] / (R*T)))]
+        [v[1] ~ - v[2], v[1] ~ r * (exp(u[1] / (R*T)) - exp(u[2] / (R*T)))]
     end
     Component(Resistance(symbol=:Re), eqns, u, v; name)
 end
 
 # Chemical Source (chemostat)
-function chemostat(; K=1, X=1, normalised=true, name)
-    @parameters K=K Xs(::Real)=t->X
+function chemostat(; K=1, input::Function=t->1, normalised=true, name)
+    @parameters K=K
+    @parameters (X::Function)(..) = input
     u, v = @variables begin
         μ(t), [connect = Effort]
         v(t), [connect = Flow]
     end
     eqns = if normalised
-        [u ~ log(K*Xs(t))]
+        [u ~ log(K*X(t))]
     else
-        [u ~ R*T*log(K*Xs(t))]
+        [u ~ R*T*log(K*X(t))]
     end
     Component(EffortSource(symbol=:Se), eqns, [u], [v]; name)
 end
@@ -66,6 +67,5 @@ function stoichiometry(n; name=Symbol("TF{$n}"))
         v[1] ~ n * v[2],
         u[2] ~ -n * u[1]
     ]
-    # Component(Transformer(), eqs, [μ[1], μ[2]], [v[1], v[2]]; name)
     Component(Transformer(), eqs, u, v; name)
 end

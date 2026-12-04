@@ -78,9 +78,14 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
 
         # Reaction component
         re_name = Symbol("Re$(comp_counter[:re])")
-        rate_sym = tosymbol(rxn.rate)
-        rate_sym = rate_sym isa Symbol ? rate_sym : :κ  # probably an Int
-        Re = reaction(; name=re_name, rate=rate_sym)
+        rate = tosymbol(rxn.rate)
+        Re = if rate isa Symbol  # then it was a Num or Symbolic Var
+            reaction(; name=re_name, rate_constant=rate)
+        elseif rate isa Int || rate isa Rational || rate isa Float64
+            reaction(; name=re_name, κ=rate)
+        else
+            reaction(; name=re_name)
+        end
         add_comp!(bg, Re)
         inc!(comp_counter, :re)
 

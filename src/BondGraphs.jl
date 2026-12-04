@@ -53,15 +53,15 @@ include("structures/Bond.jl")
 include("structures/BondGraph.jl")
 include("structures/BondGraphElement.jl")
 
+# Component libraries
+include("libraries/ComponentLibrary.jl")
+
 # Core functionality
 # include("graphfunctions.jl")
 include("construction.jl")
 # include("systems.jl")
 include("catalyst.jl")
 include("plotrecipes.jl")
-
-# Component libraries
-include("libraries/ComponentLibrary.jl")
 
 
 export Component,
