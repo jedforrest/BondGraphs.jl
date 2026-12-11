@@ -26,6 +26,7 @@ expand_rules = Chain([
     @rule log((~x::ispos) ^ (~n))   => ~n * log(~x)
     @rule exp(+(~x, ~y, ~~zs))      => prod(map(exp, [~x, ~y, ~~zs...])) # split any-length sum (min 2 terms)
     @rule exp(~n * log(~x::ispos))  => (~x) ^ (~n)              # includes exp(-log(x)) = 1/x
+    @rule exp((~n::(x -> x isa Number)) * ~x) => exp(~x)^(~n)   # extracts coefficients
 ])
 
 # remerge exponentials and logs

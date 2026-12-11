@@ -32,5 +32,5 @@ end
 
 function externalvelocity(; input::Function=t->1, name)
     @parameters (f::Function)(..) = input
-    Component(FlowSource(), [v ~ f(t)], [F], [v]; name)
+    Component(FlowSource(), [v ~ -f(t)], [F], [v]; name)  # flow out => -ve
 end

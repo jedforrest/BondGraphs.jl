@@ -1,7 +1,5 @@
 using .ComponentLibrary: chemicalspecies, chemostat, reaction, stoichiometry
 
-#TODO: include reaction rates in forming the bondgraph
-
 """
     merge_comps!(bg::BondGraph, comp1, comp2; junction=EqualEffort)
 
@@ -100,8 +98,8 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
         connect!(bg, Re, one_junc_prod)
 
         # add species for each side of the reaction
-        for j = 1:2
-            if j == 1
+        for j in (:substrate, :product)
+            if j == :substrate
                 sps = rxn.substrates
                 stoich = rxn.substoich
                 one_junc = one_junc_subt
@@ -124,7 +122,6 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
                 end
             end
         end
-
     end
 
     # Combine common species across reactions
@@ -141,6 +138,11 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
     # Remove unnecessary junctions i.e. One junctions with two ports
     if simplify
         simplify_junctions!(bg, squash_identical=false)
+        # Re components' bonds must point in the same direction
+        # ensure this is true after simplification
+        for rxn in filterbytype(Resistance, components(bg))
+            fix_re_bond_directions!(bg, rxn)
+        end
     end
 
     bg
@@ -156,4 +158,14 @@ function _insert_tf!(bg, node1, node2, n, tf_num)
     tfname = Symbol("TF$tf_num")
     tf = stoichiometry(n, name=tfname)
     insert_comp!(bg, (node1, node2), tf)
+end
+
+function fix_re_bond_directions!(bg, re)
+    in_bonds = inneighbor_bonds(bg, re)
+    out_bonds = outneighbor_bonds(bg, re)
+    if length(in_bonds) == 2
+        reverse_bond!(bg, in_bonds[2])
+    elseif length(out_bonds) == 2
+        reverse_bond!(bg, out_bonds[1])
+    end
 end

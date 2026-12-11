@@ -109,13 +109,30 @@ end
     connect!(bg, A, re[1])
     connect!(bg, re[2], B)
 
-    sys = system(bg)
+    xA, xB = A.x, B.x
+    KA, KB, k = A.K, B.K, re.κ
     cr = constitutive_relations(bg)
+    @test test_equal_equation(cr[1], D(xB) ~ k*(KA*xA - KB*xB))
+    @test test_equal_equation(cr[2], D(xA) ~ -k*(KA*xA - KB*xB))
+end
+
+@testset "Chemical reaction A ⇌ 2B" begin
+    @named A = chemicalspecies()
+    @named B = chemicalspecies()
+    @named re = reaction()
+    @named tf = transformer(2)
+
+    bg = BondGraph([A, B, re, tf])
+    connect!(bg, A, re[1])
+    connect!(bg, re[2], tf[1])
+    connect!(bg, tf[2], B)
+    @test repr.(bonds(bg)) == ["A ⇀ re", "re ⇀ tf", "tf ⇀ B"]  # order of bonds matter
 
     xA, xB = A.x, B.x
     KA, KB, k = A.K, B.K, re.κ
-    @test test_equal_equation(cr[1], D(xB) ~ k*(KA*xA - KB*xB))
-    @test test_equal_equation(cr[2], D(xA) ~ -k*(KA*xA - KB*xB))
+    cr = constitutive_relations(bg)
+    @test test_equal_equation(cr[1], D(xB) ~ 2k*(KA*xA - (KB*xB)^2))
+    @test test_equal_equation(cr[2], D(xA) ~ -k*(KA*xA - (KB*xB)^2))
 end
 
 @testset "OneJunction equations" begin

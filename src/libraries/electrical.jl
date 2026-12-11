@@ -32,5 +32,5 @@ end
 
 function currentsource(; input::Function=t->1, name)
     @parameters (f::Function)(..) = input
-    Component(FlowSource(), [I ~ f(t)], [V], [I]; name)
+    Component(FlowSource(), [I ~ -f(t)], [V], [I]; name)  # flow out => -ve
 end

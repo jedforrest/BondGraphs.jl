@@ -193,6 +193,26 @@ end
     @test ne(bg) == 6
 end
 
+@testset "Reversing Bonds" begin
+    bg = RCI()
+    c, kvl = bg[:c], bg[:kvl]
+    old = bg[:kvl, :c]
+    kvlport, cport = ports(old)
+
+    newbond = reverse_bond!(bg, old)
+    @test repr(newbond) == "c ⇀ kvl"
+    @test haskey(bg.graph, :c, :kvl) && !haskey(bg.graph, :kvl, :c)
+    @test ne(bg) == 4
+    @test ports(newbond) == (cport, kvlport)  # same ports, swapped roles
+    @test !cport.inbound && kvlport.inbound
+
+    # tuple form, and reversing back
+    reverse_bond!(bg, (c, kvl))
+    @test haskey(bg.graph, :kvl, :c) && !haskey(bg.graph, :c, :kvl)
+
+    @test_throws ErrorException reverse_bond!(bg, (c, kvl))  # not connected that way
+end
+
 @testset "Construction Failure" begin
     @named rcomp = resistor()
     @named ccomp = capacitor()

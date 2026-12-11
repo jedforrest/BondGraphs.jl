@@ -109,10 +109,11 @@ is preserved.
 Supply either the two comps as a tuple, or the bond that connects them in `bg`.
 """
 function insert_comp!(bg::BondGraph, bond::Bond, newcomp::Component)
+    numports(newcomp) >= 2 || error("Inserted component must have at least 2 ports: tried inserting $newcomp")
+
     srcname, dstname = componentnames(bond)
     src = bg[srcname]
     dst = bg[dstname]
-
     disconnect!(bg, src, dst)
 
     try
@@ -133,6 +134,32 @@ function insert_comp!(bg::BondGraph, tuple::Tuple{Component, Component}, newcomp
         error("'$(srcname)' and '$(dstname)' are not connected")
     end
     insert_comp!(bg, bg[srcname, dstname], newcomp)
+end
+
+"""
+    reverse_bond!(bg::BondGraph, bond)
+    reverse_bond!(bg::BondGraph, (comp1, comp2))
+
+Reverse the direction of a bond in `bg`, so that it points from its destination to its
+source. The bond stays on the same ports of each component. Returns the new bond.
+
+Supply either the bond itself, or the two comps it connects as a tuple (source first).
+"""
+function reverse_bond!(bg::BondGraph, bond::Bond)
+    srcname, dstname = componentnames(bond)
+    haskey(bg.graph, srcname, dstname) || error("Bond $bond not found in bond graph")
+
+    srcport, dstport = ports(bond)
+    disconnect!(bg, bg[srcname], bg[dstname])
+    connect!(bg, dstport, srcport)
+    bg[dstname, srcname]
+end
+function reverse_bond!(bg::BondGraph, tuple::Tuple{Component, Component})
+    srcname, dstname = name.(tuple)
+    if !haskey(bg.graph, srcname, dstname)
+        error("'$(srcname)' and '$(dstname)' are not connected")
+    end
+    reverse_bond!(bg, bg[srcname, dstname])
 end
 
 # TODO extend for ParametricJunction

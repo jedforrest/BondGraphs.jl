@@ -172,8 +172,6 @@ end
 #     end
 end
 
-# TODO CONTINUE FROM HERE
-# something is wrong with one of the signs in the constitutive relations
 @testset "Driven Filter Circuit" begin
     bg = begin
         @named C = capacitor(C = 1)
@@ -197,7 +195,7 @@ end
     ]
     prob = ODEProblem(sys, u0, tspan)
     sol = solve(prob)
-    @test_broken isapprox(sol[end], 2.98651, atol = 1e-5)
+    @test isapprox(sol[sys.C.q, end], 2.98651, atol = 1e-5)
 
     # Case 2: regular forcing function
     g(t) = sin(2t)
@@ -207,7 +205,7 @@ end
     ]
     prob = ODEProblem(sys, u0, tspan)
     sol = solve(prob)
-    @test_broken isapprox(sol[end], 0.23625, atol = 1e-5)
+    @test isapprox(sol[sys.C.q, end], 0.23625, atol = 1e-5)
 end
 
 @testset "Simple Biochemical Simulation" begin
@@ -230,13 +228,18 @@ end
     @test isapprox(sol[C, end], 2.76393, atol = 1e-5)
 end
 
+# TODO CONTINUE FROM HERE
 @testset "Stoichiometry Simulation" begin
     rn = @reaction_network A2B begin
         (k1, k2), A <--> 2B
     end
-    bg = BondGraph(rn)
+    bg = BondGraph(rn, simplify=true)
     sys = system(bg)
+
     (A, B) = (sys.A.x, sys.B.x)
+    cr = constitutive_relations(bg)
+    @test test_equal_equation(cr[1], D(xB) ~ 2k*(KA*xA - (KB*xB)^2))
+    @test test_equal_equation(cr[2], D(xA) ~ -k*(KA*xA - (KB*xB)^2))
 
     prob = ODEProblem(sys, [A=>1.0, B=>0.0], (0.0, 1.0))
     sol = solve(prob)

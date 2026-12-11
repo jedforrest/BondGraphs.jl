@@ -32,7 +32,7 @@ end
 function Base.show(io::IO, bg::BondGraph)
     print_str = "BondGraph $(name(bg))"
     print_str *= " ($(nv(bg)) Components, $(ne(bg)) Bonds)"
-    max_rows = 5
+    max_rows = 10
     if !isempty(bonds(bg))
         for b in first(bonds(bg), max_rows - 1)
             print_str *= "\n  $b"
@@ -115,7 +115,6 @@ function constitutive_relations(bg::BondGraph; sub_defaults = false)
     eqs = full_equations(sys)
     # for chemical exp/log cancelling
     # this only works when simplifying twice for some reason
-    # eqs = simplify.(eqs; rewriter=simplify_logexp)
     eqs = simplify.(eqs; rewriter=simplify_logexp)
     if sub_defaults
         default_dict = ModelingToolkit.get_initial_conditions(sys)
@@ -179,6 +178,9 @@ setindex!(bg::BondGraph, data, s, d) = setindex!(bg.graph, data, s, d)
 
 inneighbor_comps(bg::BondGraph, comp::Component) = collect(inneighbor_labels(bg.graph, name(comp)))
 outneighbor_comps(bg::BondGraph, comp::Component) = collect(outneighbor_labels(bg.graph, name(comp)))
+
+inneighbor_bonds(bg::BondGraph, comp::Component) = [bg[nb, name(comp)] for nb in inneighbor_labels(bg.graph, name(comp))]
+outneighbor_bonds(bg::BondGraph, comp::Component) = [bg[name(comp), nb] for nb in outneighbor_labels(bg.graph, name(comp))]
 
 function Base.in(comp::Component, bg::BondGraph)
     haskey(bg.graph, name(comp))
