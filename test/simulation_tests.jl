@@ -229,6 +229,7 @@ end
 end
 
 # TODO CONTINUE FROM HERE
+# this issue is getting the Re and TF components to point in the correct direction
 @testset "Stoichiometry Simulation" begin
     rn = @reaction_network A2B begin
         (k1, k2), A <--> 2B
@@ -236,7 +237,8 @@ end
     bg = BondGraph(rn, simplify=true)
     sys = system(bg)
 
-    (A, B) = (sys.A.x, sys.B.x)
+    A, B = (sys.A.x, sys.B.x)
+    KA, KB, k = sys.A.K, sys.B.K, sys.Re1.k1
     cr = constitutive_relations(bg)
     @test test_equal_equation(cr[1], D(xB) ~ 2k*(KA*xA - (KB*xB)^2))
     @test test_equal_equation(cr[2], D(xA) ~ -k*(KA*xA - (KB*xB)^2))

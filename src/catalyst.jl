@@ -98,8 +98,8 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
         connect!(bg, Re, one_junc_prod)
 
         # add species for each side of the reaction
-        for j in (:substrate, :product)
-            if j == :substrate
+        for side in (:substrate, :product)
+            if side == :substrate
                 sps = rxn.substrates
                 stoich = rxn.substoich
                 one_junc = one_junc_subt
@@ -117,7 +117,7 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
 
                 n = stoich[k]
                 if n != 1
-                    _insert_tf!(bg, zero_junc, one_junc, n, comp_counter[:tf])
+                    _insert_tf!(bg, zero_junc, one_junc, n, comp_counter[:tf], side)
                     inc!(comp_counter, :tf)
                 end
             end
@@ -138,11 +138,15 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
     # Remove unnecessary junctions i.e. One junctions with two ports
     if simplify
         simplify_junctions!(bg, squash_identical=false)
-        # Re components' bonds must point in the same direction
+        # Re and TF components' bonds must point in the same direction
         # ensure this is true after simplification
-        for rxn in filterbytype(Resistance, components(bg))
-            fix_re_bond_directions!(bg, rxn)
-        end
+        # re_tf_comps = [
+        #     filterbytype(Resistance, components(bg))
+        #     filterbytype(Transformer, components(bg))
+        # ]
+        # for re_or_tf in re_tf_comps
+        #     fix_bond_directions!(bg, re_or_tf)
+        # end
     end
 
     bg
@@ -154,18 +158,23 @@ function _is_reverse_off_previous(r1, r2)
     Set(r1.substrates) == Set(r2.products) && Set(r2.substrates) == Set(r1.products)
 end
 
-function _insert_tf!(bg, node1, node2, n, tf_num)
+function _insert_tf!(bg, node1, node2, n, tf_num, side)
     tfname = Symbol("TF$tf_num")
     tf = stoichiometry(n, name=tfname)
-    insert_comp!(bg, (node1, node2), tf)
+    ports = if side == :substrate
+        [1, 2]
+    else  # product side
+        [2, 1]  # reverse order of connecting ports
+    end
+    insert_comp!(bg, (node1, node2), tf; ports)
 end
 
-function fix_re_bond_directions!(bg, re)
+function fix_bond_directions!(bg, re)
     in_bonds = inneighbor_bonds(bg, re)
     out_bonds = outneighbor_bonds(bg, re)
     if length(in_bonds) == 2
         reverse_bond!(bg, in_bonds[2])
     elseif length(out_bonds) == 2
-        reverse_bond!(bg, out_bonds[1])
+        reverse_bond!(bg, out_bonds[2])
     end
 end

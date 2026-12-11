@@ -108,18 +108,19 @@ is preserved.
 
 Supply either the two comps as a tuple, or the bond that connects them in `bg`.
 """
-function insert_comp!(bg::BondGraph, bond::Bond, newcomp::Component)
+function insert_comp!(bg::BondGraph, bond::Bond, newcomp::Component; ports=[1, 2])
     numports(newcomp) >= 2 || error("Inserted component must have at least 2 ports: tried inserting $newcomp")
 
     srcname, dstname = componentnames(bond)
     src = bg[srcname]
     dst = bg[dstname]
+    p1, p2 = ports[1], ports[2]
     disconnect!(bg, src, dst)
 
     try
         add_comp!(bg, newcomp)
-        connect!(bg, src, newcomp)
-        connect!(bg, newcomp, dst)
+        connect!(bg, src, newcomp[p1])
+        connect!(bg, newcomp[p2], dst)
     catch e
         # if connection fails, reconnect original bond
         disconnect!(bg, src, newcomp)
@@ -128,12 +129,12 @@ function insert_comp!(bg::BondGraph, bond::Bond, newcomp::Component)
         error(e)
     end
 end
-function insert_comp!(bg::BondGraph, tuple::Tuple{Component, Component}, newcomp::Component)
+function insert_comp!(bg::BondGraph, tuple::Tuple{Component, Component}, newcomp::Component; ports=[1, 2])
     srcname, dstname = name.(tuple)
     if !haskey(bg.graph, srcname, dstname)
         error("'$(srcname)' and '$(dstname)' are not connected")
     end
-    insert_comp!(bg, bg[srcname, dstname], newcomp)
+    insert_comp!(bg, bg[srcname, dstname], newcomp; ports)
 end
 
 """
@@ -200,10 +201,12 @@ function simplify_junctions!(
         for j in junctions
             all_nbrs = all_neighbor_labels(bg.graph, name(j))
             if length(all_nbrs) == 2
-                comp1, comp2 = all_nbrs
+                in_comps = inneighbor_comps(bg, j)
+                out_comps = outneighbor_comps(bg, j)
+                # if bonds point in same direction, this will be preserved
+                # otherwise, assign direction based on order of neighbors given
+                comp1, comp2 = [in_comps; out_comps]  # will always have length == 2
                 remove_comp!(bg, j)
-                # bond direction may not be preserved here
-                # TODO direction is sometimes important
                 connect!(bg, bg[comp1], bg[comp2])
             elseif length(all_nbrs) < 2
                 remove_comp!(bg, j)
