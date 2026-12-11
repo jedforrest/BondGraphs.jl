@@ -42,7 +42,7 @@ Convert a Catalyst.ReactionSystem into a BondGraph.
 `chemostats` are chemical species with fixed concentrations. In bond graph terms, these are
 "SCe" types (chemical energy sources) instead of "Ce" types (chemical energy store).
 """
-function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
+function BondGraph(rn::ReactionSystem; chemostats = [], simplify=false)
     bg = BondGraph(; name=nameof(rn))
 
     # counter for added components
@@ -138,15 +138,12 @@ function BondGraph(rn::ReactionSystem; chemostats = [], simplify=true)
     # Remove unnecessary junctions i.e. One junctions with two ports
     if simplify
         simplify_junctions!(bg, squash_identical=false)
-        # Re and TF components' bonds must point in the same direction
+        # Re components' bonds must point in the same direction
         # ensure this is true after simplification
-        # re_tf_comps = [
-        #     filterbytype(Resistance, components(bg))
-        #     filterbytype(Transformer, components(bg))
-        # ]
-        # for re_or_tf in re_tf_comps
-        #     fix_bond_directions!(bg, re_or_tf)
-        # end
+        re_comps = filterbytype(Resistance, components(bg))
+        for re in re_comps
+            fix_bond_directions!(bg, re)
+        end
     end
 
     bg

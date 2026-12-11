@@ -208,14 +208,23 @@ end
     @test isapprox(sol[sys.C.q, end], 0.23625, atol = 1e-5)
 end
 
+# TODO CONTINUE FROM HERE
+# Simplified model is different to the full model
 @testset "Simple Biochemical Simulation" begin
     rn_abc = @reaction_network ABC begin
         k, A + B --> C
     end
-    bg_abc = BondGraph(rn_abc)
+    bg_full = BondGraph(rn_abc, simplify=false)
+    bg_simplified = BondGraph(rn_abc, simplify=true)
 
-    constitutive_relations(bg_abc; sub_defaults=true)
+    # test that equations are correct between full and simplified systems
+    cr_full = constitutive_relations(bg_full)
+    cr_simplified = constitutive_relations(bg_simplified)
+    for (cr1, cr2) in zip(cr_full, cr_simplified)
+        @test test_equal_equation(cr1, cr2)
+    end
 
+    bg_abc = bg_simplified
     sys = system(bg_abc)
     (A, B, C) = (sys.A.x, sys.B.x, sys.C.x)
 
@@ -228,8 +237,6 @@ end
     @test isapprox(sol[C, end], 2.76393, atol = 1e-5)
 end
 
-# TODO CONTINUE FROM HERE
-# this issue is getting the Re and TF components to point in the correct direction
 @testset "Stoichiometry Simulation" begin
     rn = @reaction_network A2B begin
         (k1, k2), A <--> 2B
